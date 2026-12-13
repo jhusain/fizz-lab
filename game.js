@@ -148,7 +148,6 @@ function tube(i,x,y,a,delta,t,splash=0){
   if(v<=0)continue
   const h=a?solve(h=>volume(a,h)>v,320):279-54*v
   const top=h+(j===size-1?3*splash*sin(t*37):0)
-  if(j<size-1){c.fillStyle='#000';c.fillRect(-350,top-2.5,700,3)}
   const hidden=j<game.masks[i]&&j<visibleTop
   c.fillStyle=hidden?'#32323e':colors[layers[j]??anim.color];c.fillRect(-350,top,700,400)
   if(hidden&&!a){
