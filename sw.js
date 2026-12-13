@@ -1,9 +1,9 @@
 // Keep cache operations local to this game on shared GitHub Pages origins.
 const prefix = 'fizz-lab:' + self.registration.scope + ':'
-const cacheName = prefix + '2'
+const cacheName = prefix + '3'
 const root = new URL('./', self.registration.scope).href
 const assets = [
-  './', 'game.js?v=cb99040', 'puzzle.js', 'water.js', 'flask.svg', 'n.ttf',
+  './', 'game.js?v=undo-tubes', 'puzzle.js?v=undo-tubes', 'water.js', 'flask.svg', 'n.ttf',
   'app.webmanifest', 'icon64.png', 'icon180.png', 'icon192.png',
   'icon512.png', 'maskable.png'
 ].map(path => new URL(path, root).href)

@@ -4,7 +4,7 @@
 
 Sort five layers of each color into a single tube. Tap a source, then an empty tube or a tube with the same top color. The whole matching run pours until the destination fills. Uncover hidden colors by pouring off the layers above them.
 
-All 120 levels have a solution with the original tubes. Add Tube gives you more room, Undo reverses a pour, and Restart restores the original board. Double-click or double-tap **Level** to jump to a puzzle.
+All 120 levels have a solution with the original tubes. Add Tube gives you more room, Undo reverses the most recent pour or tube addition, and Restart restores the original board. Double-click or double-tap **Level** to jump to a puzzle.
 
 ## Install and play offline
 

@@ -127,3 +127,32 @@ assert.deepEqual(run.board,[[3,2,2,2],[1]])
 logic.undoMove(run)
 assert.deepEqual(run,snapshot)
 console.log('Atomic hidden run reveal, visibility checks and optimal move counts passed')
+
+const {moveCount,restoreTubeHistory}=new Function(fs.readFileSync('puzzle.js','utf8')+';return {moveCount,restoreTubeHistory}')()
+for(const level of [1,57,120]){
+ const state=deal(level),initial=structuredClone(state)
+ const spare=state.board.length-1
+ assert(logic.transfer(state,0,spare))
+ const poured=structuredClone(state)
+ addTube(state)
+ const added=structuredClone(state)
+ assert(logic.transfer(state,1,spare+1))
+ const used=structuredClone(state)
+ addTube(state)
+ const saved=JSON.parse(JSON.stringify(state))
+ restoreTubeHistory(saved)
+ assert.equal(moveCount(saved),2)
+ for(const expected of [used,added,poured,initial]){
+  logic.undoMove(saved)
+  assert.deepEqual(saved,expected)
+ }
+ logic.undoMove(saved)
+ assert.deepEqual(saved,initial)
+ // Simulate an old save with two extra tubes and no addition records.
+ state.history=state.history.filter(Array.isArray)
+ restoreTubeHistory(state)
+ restoreTubeHistory(state)
+ while(state.history.length)logic.undoMove(state)
+ assert.deepEqual(state,initial)
+}
+console.log('Interleaved additions, pours, reload, move count and older saves passed')

@@ -118,7 +118,18 @@ function pourCount({board,masks},from,to){
  while(count<limit&&source.at(-1-count)===source.at(-1))count++
  return count
 }
+function moveCount(state){
+ return state.history.filter(action=>action!=='addTube').length
+}
+function restoreTubeHistory(state){
+ // Earlier saves recorded pours only. Undo those before removing older extras.
+ const original=8+Math.floor((state.level-1)/24)
+ const recorded=state.history.length-moveCount(state)
+ const missing=state.board.length-original-recorded
+ if(missing>0)state.history=Array(missing).fill('addTube').concat(state.history)
+}
 function addTube(state){
+ state.history.push('addTube')
  state.board.push([])
  state.masks.push(0)
 }
@@ -132,7 +143,14 @@ function transfer(state,from,to){
  return true
 }
 function undoMove(state){
- const [from,to,mask=0,destMask,count=1]=state.history.pop()
+ const action=state.history.pop()
+ if(!action)return
+ if(action==='addTube'){
+  state.board.pop()
+  state.masks.pop()
+  return
+ }
+ const [from,to,mask=0,destMask,count=1]=action
  state.board[from].push(...state.board[to].splice(-count))
  state.masks[from]=mask
  if(destMask!==undefined)state.masks[to]=destMask

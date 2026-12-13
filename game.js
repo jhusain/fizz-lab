@@ -5,6 +5,7 @@ const {sin,cos,PI,random,min,max}=Math,clamp=x=>max(0,min(1,x)),ease=x=>clamp(x)
 let game,enabled=true,ac,selected=-1,anim,particles=[],notice,won=false
 try{game=JSON.parse(localStorage.fizzLabGame);enabled=localStorage.fizzLabSound!=='off'}catch{}
 if(game?.version!==6)game=deal(min(lastLevel,max(1,game?.level||1)))
+restoreTubeHistory(game)
 function save(){try{localStorage.fizzLabGame=JSON.stringify(game);localStorage.fizzLabSound=enabled?'on':'off'}catch{}}
 function audio(){if(enabled){ac??=new AudioContext();ac.resume()}}
 function ping(f,d=.15,delay=0,end=f){
@@ -23,7 +24,7 @@ function setupBoard(){
 function update(message){
  queueDraw()
  clearTimeout(notice)
- $('#level').textContent=game.level+' / '+lastLevel;$('#moves').textContent=game.history.length
+ $('#level').textContent=game.level+' / '+lastLevel;$('#moves').textContent=moveCount(game)
  $('#msg').textContent=message||(selected<0?'Tap a tube to pick it up':'Pick a match or an empty tube')
  if(message)notice=setTimeout(()=>update(),1400)
  buttons.forEach((b,i)=>{b.setAttribute('aria-label','Tube '+(i+1)+', '+(game.board[i].map((k,j)=>j<game.masks[i]?"hidden":names[k]).reverse().join(', ')||'empty'));b.setAttribute('aria-pressed',selected===i)})
@@ -84,7 +85,7 @@ function check(){
  ;[523,659,784,1047].forEach((f,i)=>ping(f,.45,i*.13))
  const last=game.level===lastLevel
  setTimeout(()=>modal(last?'All 120 levels complete!':'Level '+game.level+' complete!',
-  'You sorted '+game.board.filter(a=>a.length).length+' colors in '+game.history.length+' moves.',
+  'You sorted '+game.board.filter(a=>a.length).length+' colors in '+moveCount(game)+' moves.',
   last?'Play again from level 1':'Next level',()=>{
    startLevel(last?1:game.level+1)
   }),950)
@@ -93,7 +94,7 @@ function modal(title,msg,label,fn){
  dlg.querySelector('h2').textContent=title;dlg.querySelector('p').textContent=msg;let b=dlg.querySelector('.action');b.textContent=label;b.onclick=()=>{dlg.close();fn?.()};dlg.querySelector('.close').hidden=won;dlg.showModal();b.focus()
 }
 dlg.oncancel=e=>{if(won)e.preventDefault()};$('.close').onclick=()=>dlg.close()
-$('#help').onclick=()=>{if(!anim&&!won)modal('How to play','Tap a tube, then another to pour as many matching top layers as will fit. Pour into an empty tube or onto the same color. Tap the selected tube to put it down. Complete each tube with five visible layers of one color. Add Tube gives you extra space for this level. Pour off the visible layers to reveal the ? underneath.','Got it')}
+$('#help').onclick=()=>{if(!anim&&!won)modal('How to play','Tap a tube, then another to pour as many matching top layers as will fit. Pour into an empty tube or onto the same color. Tap the selected tube to put it down. Complete each tube with five visible layers of one color. Undo reverses the last pour or tube addition. Pour off the visible layers to reveal the ? underneath.','Got it')}
 $('#sound').onclick=()=>{enabled=!enabled;if(!enabled)currentPour?.stop();audio();ping(650);update()}
 $('#add').onclick=()=>{
  if(anim||won)return
@@ -101,8 +102,17 @@ $('#add').onclick=()=>{
  setupBoard()
  update('Empty tube added')
 }
-$('#undo').onclick=()=>{if(anim||won)return;selected=-1;if(!game.history.length)return update('No moves to undo');undoMove(game);particles=[];ping(450,.18,0,240);update()}
-$('#restart').onclick=()=>{if(anim||won)return;if(!game.history.length&&game.board.length===8+Math.floor((game.level-1)/24)){selected=-1;return update('Already at the start!')}modal('Restart level?','Reset the puzzle and remove any added tubes?','Restart',()=>startLevel(game.level))}
+$('#undo').onclick=()=>{
+ if(anim||won)return
+ selected=-1
+ if(!game.history.length)return update('Nothing to undo')
+ undoMove(game)
+ particles=[]
+ if(buttons.length!==game.board.length)setupBoard()
+ ping(450,.18,0,240)
+ update()
+}
+$('#restart').onclick=()=>{if(anim||won)return;if(!game.history.length){selected=-1;return update('Already at the start!')}modal('Restart level?','Reset the puzzle and remove any added tubes?','Restart',()=>startLevel(game.level))}
 let W,H,S,pos
 function resize(){
  W=cv.clientWidth;H=cv.clientHeight;let d=min(2,devicePixelRatio);cv.width=W*d;cv.height=H*d;c.setTransform(d,0,0,d,0,0)
