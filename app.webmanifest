@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "Fizz Lab",
+  "short_name": "Fizz Lab",
+  "description": "Sort jewel-colored liquids across 120 puzzles with hidden layers.",
+  "lang": "en",
+  "categories": ["games", "puzzle"],
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    {"src":"icon192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"icon512.png","sizes":"512x512","type":"image/png","purpose":"any"},
+    {"src":"maskable.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+  ]
+}

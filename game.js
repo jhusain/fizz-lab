@@ -1,0 +1,196 @@
+const $=q=>document.querySelector(q),cv=$('canvas'),c=cv.getContext('2d'),dlg=$('dialog')
+const colors=['#d60979','#00c6ba','#ffc107','#8a36ef','#00ab55','#f7630c','#125bed','#ea1636','#9ac900','#00a6f5','#c764ff']
+const names=['magenta','turquoise','gold','violet','emerald','orange','sapphire','ruby','peridot','sky blue','orchid']
+const {sin,cos,PI,random,min,max}=Math,clamp=x=>max(0,min(1,x)),ease=x=>clamp(x)**2*(3-2*clamp(x))
+let game,enabled=true,ac,selected=-1,anim,particles=[],notice,won=false
+try{game=JSON.parse(localStorage.fizzLabGame);enabled=localStorage.fizzLabSound!=='off'}catch{}
+if(game?.version!==6)game=deal(min(lastLevel,max(1,game?.level||1)))
+function save(){try{localStorage.fizzLabGame=JSON.stringify(game);localStorage.fizzLabSound=enabled?'on':'off'}catch{}}
+function audio(){if(enabled){ac??=new AudioContext();ac.resume()}}
+function ping(f,d=.15,delay=0,end=f){
+ if(!enabled||!ac)return
+ let o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+delay
+ o.connect(g).connect(ac.destination);o.frequency.value=f;o.frequency.exponentialRampToValueAtTime(end,t+d)
+ g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.09,t+.012);g.gain.exponentialRampToValueAtTime(.001,t+d);o.start(t);o.stop(t+d)
+}
+
+let buttons
+function setupBoard(){
+ $('#targets').replaceChildren()
+ buttons=game.board.map((_,i)=>{let b=document.createElement('button');$('#targets').append(b);b.onclick=()=>pick(i);return b})
+ resize()
+}
+function update(message){
+ queueDraw()
+ clearTimeout(notice)
+ $('#level').textContent=game.level+' / '+lastLevel;$('#moves').textContent=game.history.length
+ $('#msg').textContent=message||(selected<0?'Tap a tube to pick it up':'Pick a match or an empty tube')
+ if(message)notice=setTimeout(()=>update(),1400)
+ buttons.forEach((b,i)=>{b.setAttribute('aria-label','Tube '+(i+1)+', '+(game.board[i].map((k,j)=>j<game.masks[i]?"hidden":names[k]).reverse().join(', ')||'empty'));b.setAttribute('aria-pressed',selected===i)})
+ $('#sound').setAttribute('aria-pressed',enabled);$('#waves').setAttribute('d',enabled?'M16 8q4 4 0 8M19 4q8 8 0 16':'M16 9l6 6m0-6-6 6')
+ save()
+}
+function pick(i){
+ if(anim||won)return
+ audio()
+ if(selected===i){selected=-1;update();return}
+ if(selected<0){if(!game.board[i].length)return update('Pick a tube with liquid');selected=i;update();return}
+ if(game.board[i].length===capacity){ping(210);return update('That tube is full!')}
+ const count=pourCount(game,selected,i)
+ if(!count)return update('Match the top color or use an empty tube')
+ let from=selected;selected=-1
+ document.body.classList.add("pour")
+ const duration=.4+.14*(count-1)
+ anim={from,to:i,count,duration,start:performance.now(),color:game.board[from].at(-1)}
+ pourSound(game.board[i].length,duration)
+ update('Pouring…')
+}
+function finish(){
+ document.body.classList.remove("pour")
+ let {from,to,color}=anim;anim=null
+ transfer(game,from,to);update()
+ if(completeTube(game.board[to],game.masks[to]))burst(to,!solved(game))
+ check()
+}
+function startLevel(level){
+ game=deal(level)
+ selected=-1;won=false;particles=[]
+ setupBoard()
+ update(level===15?'Uncover ? layers by pouring.':undefined)
+}
+// Pair clicks directly so touch browsers without a dblclick event work too.
+let firstTap=null
+document.addEventListener('click',event=>{
+ if(event.target!==$('#skip')||anim||won||dlg.open){
+  firstTap=null
+  return
+ }
+ if(firstTap!==null&&(event.timeStamp-firstTap<=400||event.detail===2)){
+  firstTap=null
+  const answer=window.prompt('Go to which level? (1–'+lastLevel+')',String(game.level))
+  if(answer===null)return
+  const level=Number(answer)
+  if(!/^\d+$/.test(answer.trim())||level<1||level>lastLevel){
+   update('Enter a whole number from 1 to '+lastLevel)
+   return
+  }
+  if(level!==game.level)startLevel(level)
+ }else firstTap=event.timeStamp
+})
+function check(){
+ if(!solved(game))return
+ won=true
+ update('Level complete!')
+ ;[523,659,784,1047].forEach((f,i)=>ping(f,.45,i*.13))
+ const last=game.level===lastLevel
+ setTimeout(()=>modal(last?'All 120 levels complete!':'Level '+game.level+' complete!',
+  'You sorted '+game.board.filter(a=>a.length).length+' colors in '+game.history.length+' moves.',
+  last?'Play again from level 1':'Next level',()=>{
+   startLevel(last?1:game.level+1)
+  }),950)
+}
+function modal(title,msg,label,fn){
+ dlg.querySelector('h2').textContent=title;dlg.querySelector('p').textContent=msg;let b=dlg.querySelector('.action');b.textContent=label;b.onclick=()=>{dlg.close();fn?.()};dlg.querySelector('.close').hidden=won;dlg.showModal();b.focus()
+}
+dlg.oncancel=e=>{if(won)e.preventDefault()};$('.close').onclick=()=>dlg.close()
+$('#help').onclick=()=>{if(!anim&&!won)modal('How to play','Tap a tube, then another to pour as many matching top layers as will fit. Pour into an empty tube or onto the same color. Tap the selected tube to put it down. Complete each tube with five visible layers of one color. Add Tube gives you extra space for this level. Pour off the visible layers to reveal the ? underneath.','Got it')}
+$('#sound').onclick=()=>{enabled=!enabled;if(!enabled)currentPour?.stop();audio();ping(650);update()}
+$('#add').onclick=()=>{
+ if(anim||won)return
+ addTube(game)
+ setupBoard()
+ update('Empty tube added')
+}
+$('#undo').onclick=()=>{if(anim||won)return;selected=-1;if(!game.history.length)return update('No moves to undo');undoMove(game);particles=[];ping(450,.18,0,240);update()}
+$('#restart').onclick=()=>{if(anim||won)return;if(!game.history.length&&game.board.length===8+Math.floor((game.level-1)/24)){selected=-1;return update('Already at the start!')}modal('Restart level?','Reset the puzzle and remove any added tubes?','Restart',()=>startLevel(game.level))}
+let W,H,S,pos
+function resize(){
+ W=cv.clientWidth;H=cv.clientHeight;let d=min(2,devicePixelRatio);cv.width=W*d;cv.height=H*d;c.setTransform(d,0,0,d,0,0)
+ let short=H<=550&&W>H,small=!short&&(W<=760||W<=H),rows=small?Math.max(2,Math.ceil(buttons.length/6)):Math.ceil(buttons.length/Math.max(13,Math.floor(W/70)))
+ const cols=Math.ceil(buttons.length/rows)
+ const pitch=H*(small?.56:short?.46:.47)/rows
+ const center=H*(small?.5:short?.433:.485)
+ S=min(W/(cols*150),Math.min(pitch*.79,H*(small?.22:short?.39:.362))/300,1.42)
+ let step=min(W*.91/cols,S*153)
+ pos=buttons.map((b,i)=>{let x=W/2+(i%cols-(min(cols,buttons.length-Math.floor(i/cols)*cols)-1)/2)*step,y=center+(Math.floor(i/cols)-(rows-1)/2)*pitch-150*S
+ Object.assign(b.style,{left:x-step*.48+'px',width:step*.96+'px',top:y-16*S+'px',height:335*S+'px'});return{x,y}})
+}
+function oval(x,y,w,h,fill,line,l=1){c.beginPath();c.ellipse(x,y,w,h,0,0,PI*2);if(fill){c.fillStyle=fill;c.fill()}if(line){c.lineWidth=l;c.strokeStyle=line;c.stroke()}}
+function star(x,y,r,fill,n=4){c.beginPath();for(let j=0;j<n*2;j++){let a=j*PI/n,s=j%2?r*.35:r;c.lineTo(x+sin(a)*s,y-cos(a)*s)}c.closePath();c.fillStyle=fill;c.fill()}
+function burst(i,music=true){
+ if(music)[740,988,1318].forEach((f,j)=>ping(f,.38,.09*j))
+ for(let j=0;j<65;j++){let a=random()*2.6-1.3,s=125+random()*350;particles.push({i,t:performance.now(),vx:s*sin(a),vy:-s*cos(a),r:3+random()*10,color:['#fff','#ffed47','#ff82df','#52fbff','#fffaaa'][j%5]})}
+}
+// Integrate the projected depth of the rounded vessel across its width.
+const depths=Array.from({length:48},(_,i)=>243+Math.sqrt(46**2-((i-23.5)*92/48)**2))
+function volume(a,h){
+ let sum=0
+ for(let i=0;i<48;i++)sum+=max(0,depths[i]-max(6,(h-(i-23.5)*92/48*sin(a))/cos(a)))
+ return sum/48/54
+}
+function solve(test,hi){let lo=0;for(let i=0;i<14;i++){let mid=(lo+hi)/2;if(test(mid))lo=mid;else hi=mid}return lo}
+function tilt(v){return solve(a=>volume(a,46*sin(a)+6*cos(a))>v,PI/2)}
+function shell(r,y){c.beginPath();c.moveTo(-r,y);c.lineTo(-r,243);c.arc(0,243,r,PI,0,true);c.lineTo(r,y)}
+function tube(i,x,y,a,delta,t,splash=0){
+ c.save();c.translate(x,y);c.scale(S,S);c.rotate(a)
+ const edge=i===selected?'#48e4dc':'#f3f3f6'
+ shell(52,0);c.fillStyle='#000';c.fill()
+ c.lineWidth=5;c.lineCap='round';c.strokeStyle=edge;c.stroke()
+ for(const side of [-1,1]){
+  c.beginPath();c.moveTo(side*52,0);c.lineTo(side*61,0);c.stroke()
+ }
+ c.save();shell(46,6);c.clip();c.rotate(-a)
+ const layers=game.board[i],amount=layers.length+delta
+ const size=Math.ceil(amount)
+ const visibleTop=delta<0?layers.length-anim.count:layers.length
+ for(let j=size-1;j>=0;j--){
+  const v=min(j+1,amount)
+  if(v<=0)continue
+  const h=a?solve(h=>volume(a,h)>v,320):279-54*v
+  const top=h+(j===size-1?3*splash*sin(t*37):0)
+  if(j<size-1){c.fillStyle='#000';c.fillRect(-350,top-2.5,700,3)}
+  const hidden=j<game.masks[i]&&j<visibleTop
+  c.fillStyle=hidden?'#32323e':colors[layers[j]??anim.color];c.fillRect(-350,top,700,400)
+  if(hidden&&!a){
+   c.fillStyle='#eeeef5';c.font='bold 34px sans-serif';c.textAlign='center'
+   c.fillText('?',0,top+38)
+  }
+ }
+ c.restore();c.restore()
+}
+let pending=false
+function queueDraw(){if(!pending){pending=true;requestAnimationFrame(draw)}}
+function draw(now){
+ pending=false
+ let t=now/1000;c.clearRect(0,0,W,H)
+ pos.forEach(({x,y},i)=>{
+ if(anim&&(i===anim.from||i===anim.to))return
+ if(i===selected)y-=S*24
+ tube(i,x,y,0,0,t)
+ })
+ if(anim){
+ let {from,to,color,start,count,duration}=anim,p=(now-start)/1000,A=pos[from],B=pos[to],dir=B.x>W/2?1:-1
+ let stop=.31+duration
+ let f=count*ease((p-.31)/duration),g=count*ease((p-.39)/duration),m=ease(p/.31)-ease((p-stop)/.31)
+ let a=dir*tilt(game.board[from].length-f)*m
+ let lx=B.x-dir*15*S,ly=B.y-48*S
+ let x=A.x*(1-m)+m*(lx-dir*49*S*cos(a)),y=(A.y-24*S)*(1-m)+m*(ly-dir*49*S*sin(a))
+ tube(to,B.x,B.y,0,g,t,p>.38?1-ease((p-stop)/.3):0)
+ if(p>.31&&p<stop+.08){
+ c.save();c.translate(lx,ly);c.scale(S,S);c.scale(dir,1)
+ let bottom=48+279-(game.board[to].length+g)*54,top=clamp((p-stop)/.08)**2,end=clamp((p-.31)/.08)**2
+ function stream(w,col,dx){
+ c.beginPath();for(let j=0;j<=32;j++){let v=top+(end-top)*j/32;c.lineTo(dx+15*Math.sqrt(v)+sin(v*9-t*26)*v*1.4,bottom*v)}
+ c.strokeStyle=col;c.lineWidth=w;c.lineCap='round';c.stroke()}
+ stream(13,colors[color],0)
+ if(end===1)for(let j=0;j<8;j++){let q=(p*6+j*.37)%1;oval(15+(j%2?1:-1)*q*26,bottom-80*q*(1-q),3*(1-q),5*(1-q),colors[color])}
+ c.restore()}
+ tube(from,x,y,a,-f,t)
+ if(p>=stop+.31)finish()
+ }
+ particles=particles.filter(b=>now-b.t<1250)
+ for(let b of particles){let u=(now-b.t)/1000,{x,y}=pos[b.i];c.save();c.translate(x+b.vx*u*S,y+(b.vy*u+360*u*u)*S);c.rotate(u*6);c.globalAlpha=clamp(1.7-u*1.4);star(0,0,b.r*S,b.color,5);c.restore()}
+ if(anim||particles.length)queueDraw()
+}
+onresize=()=>{resize();queueDraw()};setupBoard();update();check();queueDraw()
+if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(console.warn)
