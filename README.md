@@ -8,7 +8,7 @@ All 120 levels have a solution with the original tubes. Add Tube gives you more 
 
 Tap **Next Move** to perform the first pour of a shortest solution from the current position. Tap **Finish Level** to play the rest of that level automatically. Tap **Stop** to stop after the current pour. The solver can see hidden colors and uses only tubes already on the board. Every pour goes into the normal undo history.
 
-If no sequence of legal pours can finish the board, the game offers to rewind five pours (or all available pours if fewer) or add a tube. Rewinding also reverses any tube additions made between those pours.
+Only when no legal pour remains on an unfinished board, the game offers to rewind five pours (or all available pours if fewer) or add a tube. Rewinding also reverses any tube additions made between those pours. Only debug mode allows dismissing this dialog without choosing an action.
 
 ## Campaign
 

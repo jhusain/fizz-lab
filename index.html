@@ -49,7 +49,7 @@ main{min-height:340px}header,.score{top:10%}.score{font-size:16px;gap:10px}.scor
 #stuck{position:fixed;inset:auto 0 0;margin:0 auto;width:min(620px,100%);max-width:100%;box-sizing:border-box;border-radius:22px 22px 0 0;padding:10px 12px max(12px,env(safe-area-inset-bottom));touch-action:none;min-height:20svh}
 #stuck[open]{display:flex;flex-direction:column;justify-content:center;animation:rise .25s ease-out}
 #stuck::backdrop{background:#0005}
-#stuck::before{content:"";position:absolute;top:7px;left:calc(50% - 20px);width:40px;height:4px;background:#676770;border-radius:4px}
+#stuck:has(#dismiss:not([hidden]))::before{content:"";position:absolute;top:7px;left:calc(50% - 20px);width:40px;height:4px;background:#676770;border-radius:4px}
 #stuck h2{font-size:20px;margin:8px 36px 0}
 #reason{margin:4px 0 10px;font-size:15px}
 .options{display:flex;gap:8px}
@@ -70,8 +70,8 @@ main:has(#stuck[open]) :is(footer,.hint){visibility:hidden}
 <div id="toast" role="status" hidden>Debug mode</div><footer><button class="action" id="add"><svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg>Add Tube</button><button class="action" id="undo"><svg viewBox="0 0 24 24"><path d="M9 4L3 10L9 16M4 10H14Q21 10 21 19"/></svg>Undo</button><button class="action" id="restart"><svg viewBox="0 0 24 24"><path d="M4 9a9 9 0 1 1 1 9M4 3V9H10"/></svg>Restart</button></footer>
 <dialog><button class="close" aria-label="Close">×</button><h2></h2><p></p><button class="action"></button></dialog><dialog id="stuck" aria-labelledby="stuckTitle" aria-describedby="reason">
  <button class="close" id="dismiss" aria-label="Close">×</button>
- <h2 id="stuckTitle">No way to finish</h2>
- <p id="reason">You can’t sort all the colors from here.</p>
+ <h2 id="stuckTitle">No moves left</h2>
+ <p id="reason">Go back a few moves or add an empty tube.</p>
  <div class="options"><button class="action" id="back">Go back 5 moves</button>
  <button class="action" id="extra">Add Tube</button></div>
-</dialog></main><script src="solver.js?v=optimal1"></script><script src="puzzle.js?v=optimal1"></script><script src="water.js"></script><script src="game.js?v=undos3"></script></body></html>
+</dialog></main><script src="solver.js?v=optimal1"></script><script src="puzzle.js?v=optimal1"></script><script src="water.js"></script><script src="game.js?v=legal1"></script></body></html>

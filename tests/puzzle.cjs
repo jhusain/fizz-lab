@@ -104,3 +104,17 @@ assert.deepEqual(scripts.map(path=>path.split('?')[0]),['solver.js','puzzle.js',
 for(const path of scripts)assert(sw.includes("'"+path+"'"))
 for(const [,id] of gameJS.matchAll(/\$\('#([\w-]+)'\)/g))assert(html.includes('id="'+id+'"'),id)
 console.log('Page controls, script order and offline cache passed')
+
+// Level 1 becomes unwinnable after seven pours but still allows two more.
+const trapped=deal(1)
+const legal=new Function(fs.readFileSync('puzzle.js','utf8')+'\n'+
+ gameJS.slice(gameJS.indexOf('function hasLegalPour'),gameJS.indexOf('function check()'))+
+ 'return hasLegalPour')()
+for(const [a,b] of [[1,8],[6,1],[7,6],[7,1],[7,8],[1,7],[2,1],[3,2],[4,3]]){
+ assert(legal(trapped))
+ logic.transfer(trapped,a-1,b-1)
+}
+assert(!legal(trapped))
+logic.rewind(trapped)
+assert(legal(trapped))
+console.log('Legal pours remain available until the board is blocked')

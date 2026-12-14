@@ -67,7 +67,6 @@ document.addEventListener('click',event=>{
 function requestPlay(continuous){
  if(anim||won||dlg.open||stuck.open)return
  selected=-1
- revision++
  const task=assistant={continuous,route:[]}
  audio()
  play.textContent='Stop'
@@ -126,7 +125,6 @@ function finish(){
 }
 function startLevel(level){
  stopAssistant()
- revision++
  game=deal(level)
  selected=-1;won=false;particles=[]
  setupBoard()
@@ -144,30 +142,19 @@ $('#choose').onclick=()=>{
   if(level!==game.level)startLevel(level)
 }
 const stuck=$('#stuck')
-let revision=0
+function hasLegalPour(state){
+ return state.board.some((_,from)=>state.board.some((_,to)=>pourCount(state,from,to)>0))
+}
 function check(){
- const current=++revision
  if(!solved(game)){
-  if(!moveCount(game))return // Each starting position has a verified solution.
-  const search=searchPuzzle(game.board)
-  function step(){
-   if(current!==revision||anim||won)return
-   const result=search.next()
-   if(!result.done){setTimeout(step,0);return}
-   if(result.value!==-1)return
-   const warn=()=>{
-    if(current!==revision||anim||won||stuck.open)return
-    const count=min(5,moveCount(game))
-    $('#back').textContent='Go back '+count+(count===1?' move':' moves')
-    selected=-1
-    update()
-    stuck.showModal()
-    resize();queueDraw()
-   }
-   if(dlg.open)dlg.addEventListener('close',warn,{once:true})
-   else warn()
-  }
-  step()
+  if(stuck.open||hasLegalPour(game))return
+  const count=min(5,moveCount(game))
+  $('#back').textContent='Go back '+count+(count===1?' move':' moves')
+  $('#dismiss').hidden=bar.hidden
+  selected=-1
+  update()
+  stuck.showModal()
+  resize();queueDraw()
   return
  }
  won=true
@@ -199,18 +186,19 @@ $('#back').onclick=()=>{
  check()
 }
 $('#extra').onclick=()=>{stuck.close();giveTube()}
-$('#dismiss').onclick=()=>stuck.close()
+$('#dismiss').onclick=()=>{if(!bar.hidden)stuck.close()}
+stuck.oncancel=e=>{if(bar.hidden)e.preventDefault()}
 stuck.onclose=()=>{resize();queueDraw()}
 let swipe
 stuck.onpointerdown=e=>{
- if(e.isPrimary&&e.button===0){
+ if(!bar.hidden&&e.isPrimary&&e.button===0){
   swipe=e.clientY
   e.target.setPointerCapture(e.pointerId)
  }
 }
 stuck.onpointercancel=()=>swipe=undefined
 stuck.onpointerup=e=>{
- if(!e.isPrimary)return
+ if(bar.hidden||!e.isPrimary)return
  if(e.clientY-swipe>36){
   // Suppress a synthetic click on a recovery button after a swipe.
   const cancel=event=>event.stopImmediatePropagation()
