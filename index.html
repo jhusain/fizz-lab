@@ -15,6 +15,9 @@ svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.4;stroke
 nav button,.close{width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
 .center,footer{position:absolute;left:50%;transform:translate(-50%,-50%);white-space:nowrap}
 .score{top:20%;gap:20px;font-size:21px;color:#b5b5bc}
+#play{background:transparent;padding:10px 0;color:inherit}
+#play[aria-pressed=true]{color:#48e4dc}
+body.pour .score:has(#play[aria-pressed=true]){opacity:1}
 #skip{touch-action:manipulation;cursor:pointer;padding:10px 0}
 .score strong{font-weight:normal;color:#48e4dc;border-right:1px solid #424247;padding-right:20px}
 .score b{font-weight:normal;color:white;margin-left:4px}
@@ -48,7 +51,7 @@ main{min-height:340px}header,.score{top:10%}.score{font-size:16px;gap:10px}.scor
 <body><main><canvas></canvas><div id="targets"></div>
 <header><div class="logo"><img src="flask.svg" alt="">Fizz Lab</div>
 <nav><button id="sound" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 9h4l5-5v16l-5-5H3Z"/><path id="waves" d="M16 8q4 4 0 8M19 4q8 8 0 16"/></svg></button><button id="help" aria-label="How to play"><svg viewBox="0 0 24 24"><path stroke-width="3.6" d="M6 8C6 1 18 1 18 8C18 12 12 11 12 15M12 20v.2"/></svg></button></nav></header>
-<div class="center score"><strong><span id="skip">Level</span> <span id="level"></span></strong><span>Moves <b id="moves"></b></span></div>
+<div class="center score"><strong><span id="skip">Level</span> <span id="level"></span></strong><span><button id="play" aria-pressed="false" title="Tap for one optimal pour. Double-tap for autoplay.">Moves</button> <b id="moves"></b></span></div>
 <div class="center hint"><span id="msg" aria-live="polite"></span></div>
 <footer><button class="action" id="add"><svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg>Add Tube</button><button class="action" id="undo"><svg viewBox="0 0 24 24"><path d="M9 4L3 10L9 16M4 10H14Q21 10 21 19"/></svg>Undo</button><button class="action" id="restart"><svg viewBox="0 0 24 24"><path d="M4 9a9 9 0 1 1 1 9M4 3V9H10"/></svg>Restart</button></footer>
 <dialog><button class="close" aria-label="Close">×</button><h2></h2><p></p><button class="action"></button></dialog><dialog id="stuck" aria-labelledby="stuckTitle" aria-describedby="reason">
@@ -57,4 +60,4 @@ main{min-height:340px}header,.score{top:10%}.score{font-size:16px;gap:10px}.scor
  <p id="reason">You can’t sort all the colors from here. Go back a few moves or add an empty tube to make room.</p>
  <button class="action" id="back">Go back 5 moves</button>
  <button class="action" id="extra">Add Tube</button>
-</dialog></main><script src="solver.js?v=campaign7"></script><script src="puzzle.js?v=campaign7"></script><script src="water.js"></script><script src="game.js?v=campaign7"></script></body></html>
+</dialog></main><script src="solver.js?v=optimal1"></script><script src="puzzle.js?v=optimal1"></script><script src="water.js"></script><script src="game.js?v=optimal1"></script></body></html>

@@ -6,6 +6,8 @@ Sort five layers of each color into a single tube. Tap a source, then an empty t
 
 All 120 levels have a solution with the original tubes. Add Tube gives you more room, Undo reverses the most recent pour or tube addition, and Restart restores the original board. Double-click or double-tap **Level** to jump to a puzzle.
 
+Tap **Moves** to perform the first pour of a shortest solution from the current position. Double-tap **Moves** to play the rest of that level automatically. Tap again to stop after the current pour. The solver can see hidden colors and uses only tubes already on the board. Every pour goes into the normal undo history.
+
 If no sequence of legal pours can finish the board, the game offers to rewind five pours (or all available pours if fewer) or add a tube. Rewinding also reverses any tube additions made between those pours.
 
 ## Campaign
@@ -25,3 +27,5 @@ Run `python3 -m http.server 8000` and open [localhost](http://localhost:8000/). 
 Run `node tests/puzzle.cjs` to test the rules, audio and undo history. Run `node tests/select-levels.cjs` to find the shortest solution to each level with breadth-first search, verify the progression and cross-check dead ends against the in-game solver.
 
 The bundled Nunito font is distributed under the [SIL Open Font License](OFL.txt).
+
+Run `node tests/autoplay.cjs` to check optimal play from fresh and partially solved boards.

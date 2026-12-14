@@ -31,6 +31,69 @@ function update(message){
  $('#sound').setAttribute('aria-pressed',enabled);$('#waves').setAttribute('d',enabled?'M16 8q4 4 0 8M19 4q8 8 0 16':'M16 9l6 6m0-6-6 6')
  save()
 }
+// Delay a single tap until the double-tap window closes. Both mouse and
+// touch produce click events, so one gesture can only start one search.
+let tapTimer=null,assistant=null
+const play=$('#play')
+function stopAssistant(){
+ clearTimeout(tapTimer)
+ tapTimer=null
+ assistant=null
+ play.setAttribute('aria-pressed','false')
+}
+play.onclick=()=>{
+ if(won||dlg.open||stuck.open)return
+ if(assistant){
+  stopAssistant()
+  update(anim?'Stopping after this pour':'Autoplay stopped')
+  if(!anim)check()
+  return
+ }
+ if(anim)return
+ audio()
+ if(tapTimer!==null){
+  clearTimeout(tapTimer)
+  tapTimer=null
+  requestPlay(true)
+ }else tapTimer=setTimeout(()=>{tapTimer=null;requestPlay(false)},380)
+}
+document.addEventListener('click',event=>{
+ if(event.target!==play&&event.target!==$('#sound')&&!$('#sound').contains(event.target)){
+  if(tapTimer!==null||assistant){
+   stopAssistant()
+   update()
+  }
+ }
+},true)
+function requestPlay(continuous){
+ if(anim||won||dlg.open||stuck.open)return
+ selected=-1
+ revision++
+ const task=assistant={continuous,route:[]}
+ play.setAttribute('aria-pressed','true')
+ update('Finding the shortest solution…')
+ const search=searchPuzzle(game.board,true)
+ function step(){
+  if(task!==assistant)return
+  const result=search.next()
+  if(!result.done){setTimeout(step,0);return}
+  if(result.value===-1||!result.value.length){
+   stopAssistant()
+   check()
+   return
+  }
+  task.route=result.value
+  playNext(task)
+ }
+ step()
+}
+function playNext(task){
+ if(task!==assistant)return
+ const [from,to]=task.route.shift()
+ const count=pourCount(game,from,to)
+ if(!count){stopAssistant();check();return}
+ beginPour(from,to,count)
+}
 function pick(i){
  if(anim||won||stuck.open)return
  audio()
@@ -39,21 +102,30 @@ function pick(i){
  if(game.board[i].length===capacity){ping(210);return update('That tube is full!')}
  const count=pourCount(game,selected,i)
  if(!count)return update('Match the top color or use an empty tube')
- let from=selected;selected=-1
+ beginPour(selected,i,count)
+}
+function beginPour(from,i,count){
+ selected=-1
  document.body.classList.add("pour")
  const duration=.4+.14*(count-1)
  anim={from,to:i,count,duration,start:performance.now(),color:game.board[from].at(-1)}
  pourSound(game.board[i].length,duration)
- update('Pouring…')
+ update(assistant?.continuous?'Autoplay · Tap Moves to stop':'Pouring…')
 }
 function finish(){
  document.body.classList.remove("pour")
  let {from,to,color}=anim;anim=null
- transfer(game,from,to);update()
+ transfer(game,from,to)
+ const task=assistant
+ const more=task?.continuous&&task.route.length>0&&!solved(game)
+ if(task&&!more)stopAssistant()
+ update(more?'Autoplay · Tap Moves to stop':undefined)
  if(completeTube(game.board[to],game.masks[to]))burst(to,!solved(game))
- check()
+ if(more)setTimeout(()=>playNext(task),130)
+ else check()
 }
 function startLevel(level){
+ stopAssistant()
  revision++
  game=deal(level)
  selected=-1;won=false;particles=[]
@@ -119,7 +191,7 @@ function modal(title,msg,label,fn){
  dlg.querySelector('h2').textContent=title;dlg.querySelector('p').textContent=msg;let b=dlg.querySelector('.action');b.textContent=label;b.onclick=()=>{dlg.close();fn?.()};dlg.querySelector('.close').hidden=won;dlg.showModal();b.focus()
 }
 dlg.oncancel=e=>{if(won)e.preventDefault()};$('.close').onclick=()=>dlg.close()
-$('#help').onclick=()=>{if(!anim&&!won)modal('How to play','Tap a tube, then another to pour as many matching top layers as will fit. Pour into an empty tube or onto the same color. Tap the selected tube to put it down. Complete each tube with five visible layers of one color. Undo reverses the last pour or tube addition. Pour off the visible layers to reveal the ? underneath.','Got it')}
+$('#help').onclick=()=>{if(!anim&&!won)modal('How to play','Tap a tube, then another to pour as many matching top layers as will fit. Pour into an empty tube or onto the same color. Tap the selected tube to put it down. Complete each tube with five visible layers of one color. Pour off visible layers to reveal the ? underneath. Undo reverses the last pour or tube addition. Tap Moves for one optimal pour. Double-tap it to finish in the fewest pours. The solver knows hidden colors. Tap Moves again to stop.','Got it')}
 $('#sound').onclick=()=>{enabled=!enabled;if(!enabled)currentPour?.stop();audio();ping(650);update()}
 $('#back').onclick=()=>{
  stuck.close()
