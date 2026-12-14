@@ -25,6 +25,7 @@ function update(message){
  queueDraw()
  clearTimeout(notice)
  $('#level').textContent=game.level+' / '+lastLevel;$('#moves').textContent=moveCount(game)
+ $("#undos").textContent=game.undos??0
  $('#msg').textContent=message||(selected<0?'Tap a tube to pick it up':'Pick a match or an empty tube')
  if(message)notice=setTimeout(()=>update(),1400)
  buttons.forEach((b,i)=>{b.setAttribute('aria-label','Tube '+(i+1)+', '+(game.board[i].map((k,j)=>j<game.masks[i]?"hidden":names[k]).reverse().join(', ')||'empty'));b.setAttribute('aria-pressed',selected===i)})
@@ -185,9 +186,14 @@ function modal(title,msg,label,fn){
 dlg.oncancel=e=>{if(won)e.preventDefault()};$('.close').onclick=()=>dlg.close()
 $('#help').onclick=()=>{if(!anim&&!won)modal('How to play','Tap a tube, then another to pour as many matching top layers as will fit. Pour into an empty tube or onto the same color. Tap the selected tube to put it down. Complete each tube with five visible layers of one color. Pour off visible layers to reveal the ? underneath. Undo reverses the last pour or tube addition.','Got it')}
 $('#sound').onclick=()=>{enabled=!enabled;if(!enabled)currentPour?.stop();audio();ping(650);update()}
+function undoActions(state,reverse){
+ const before=state.history.length
+ reverse(state)
+ state.undos=(state.undos??0)+before-state.history.length
+}
 $('#back').onclick=()=>{
  stuck.close()
- rewind(game)
+ undoActions(game,rewind)
  particles=[];selected=-1
  setupBoard()
  update()
@@ -227,14 +233,14 @@ $('#undo').onclick=()=>{
  if(anim||won)return
  selected=-1
  if(!game.history.length)return update('Nothing to undo')
- undoMove(game)
+ undoActions(game,undoMove)
  particles=[]
  if(buttons.length!==game.board.length)setupBoard()
  ping(450,.18,0,240)
  update()
  check()
 }
-$('#restart').onclick=()=>{if(anim||won)return;if(!game.history.length){selected=-1;return update('Already at the start!')}modal('Restart level?','Reset the puzzle and remove any added tubes?','Restart',()=>startLevel(game.level))}
+$('#restart').onclick=()=>{if(anim||won)return;if(!game.history.length&&!game.undos){selected=-1;return update('Already at the start!')}modal('Restart level?','Reset the puzzle and remove any added tubes?','Restart',()=>startLevel(game.level))}
 let W,H,S,pos
 function resize(){
  W=cv.clientWidth;H=cv.clientHeight;let d=min(2,devicePixelRatio);cv.width=W*d;cv.height=H*d;c.setTransform(d,0,0,d,0,0)
