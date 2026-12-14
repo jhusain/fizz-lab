@@ -186,14 +186,13 @@ function modal(title,msg,label,fn){
 dlg.oncancel=e=>{if(won)e.preventDefault()};$('.close').onclick=()=>dlg.close()
 $('#help').onclick=()=>{if(!anim&&!won)modal('How to play','Tap a tube, then another to pour as many matching top layers as will fit. Pour into an empty tube or onto the same color. Tap the selected tube to put it down. Complete each tube with five visible layers of one color. Pour off visible layers to reveal the ? underneath. Undo reverses the last pour or tube addition.','Got it')}
 $('#sound').onclick=()=>{enabled=!enabled;if(!enabled)currentPour?.stop();audio();ping(650);update()}
-function undoActions(state,reverse){
- const before=state.history.length
+function undoPress(state,reverse){
  reverse(state)
- state.undos=(state.undos??0)+before-state.history.length
+ state.undos=(state.undos??0)+1
 }
 $('#back').onclick=()=>{
  stuck.close()
- undoActions(game,rewind)
+ undoPress(game,rewind)
  particles=[];selected=-1
  setupBoard()
  update()
@@ -233,7 +232,7 @@ $('#undo').onclick=()=>{
  if(anim||won)return
  selected=-1
  if(!game.history.length)return update('Nothing to undo')
- undoActions(game,undoMove)
+ undoPress(game,undoMove)
  particles=[]
  if(buttons.length!==game.board.length)setupBoard()
  ping(450,.18,0,240)
