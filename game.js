@@ -167,8 +167,55 @@ function check(){
    startLevel(last?1:game.level+1)
   }),950)
 }
+function celebrate(){
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ const layer=$('#confetti'),ctx=layer.getContext('2d')
+ const w=layer.width=innerWidth,h=layer.height=innerHeight
+ const rect=dlg.getBoundingClientRect()
+ const origin=rect.top+$('#celebration').offsetHeight*.8
+ const palette=['#ffe236','#ff398a','#25efd1','#a474ff','#ff8239','#52bfff']
+ const pieces=Array.from({length:135},(_,i)=>({
+  vx:(random()-.5)*min(w,980)*1.25,vy:h*(1.55+random()*1.08),
+  delay:random()*.17,phase:random()*PI*2,color:palette[i%6],ribbon:i%7===0
+ }))
+ const start=performance.now()+140
+ function frame(now){
+  if(!dlg.open||!won)return
+  ctx.clearRect(0,0,w,h)
+  const time=(now-start)/1000
+  if(time>3)return
+  for(const p of pieces){
+   const t=time-p.delay
+   if(t<0)continue
+   const x=w/2+p.vx*(1-Math.exp(-t*1.6))*.68+12*sin(t*6+p.phase)
+   const y=origin-t*p.vy+h*t*t*1.25
+   if(y>h+110)continue
+   ctx.save()
+   ctx.translate(x,y)
+   const angle=p.phase+t*9
+   if(p.ribbon){
+    ctx.strokeStyle=p.color
+    ctx.lineWidth=4
+    ctx.rotate(.4*sin(angle*.5))
+    ctx.beginPath()
+    for(let j=0;j<=70;j+=2)ctx.lineTo(7*sin(angle+j*.19),j-35)
+    ctx.stroke()
+   }else{
+    ctx.fillStyle=p.color
+    ctx.rotate(angle)
+    ctx.scale(1,cos(angle*1.4))
+    ctx.fillRect(-3,-6,6,12)
+   }
+   ctx.restore()
+  }
+  requestAnimationFrame(frame)
+ }
+ requestAnimationFrame(frame)
+}
 function modal(title,msg,label,fn){
- dlg.querySelector('h2').textContent=title;dlg.querySelector('p').textContent=msg;let b=dlg.querySelector('.action');b.textContent=label;b.onclick=()=>{dlg.close();fn?.()};dlg.querySelector('.close').hidden=won;dlg.showModal();b.focus()
+ dlg.querySelector('h2').textContent=title;dlg.querySelector('p').textContent=msg;let b=dlg.querySelector('.action');b.textContent=label;b.onclick=()=>{dlg.close();fn?.()};dlg.querySelector('.close').hidden=won;dlg.classList.toggle('victory',won)
+ dlg.showModal();b.focus()
+ if(won)celebrate()
 }
 dlg.oncancel=e=>{if(won)e.preventDefault()};$('.close').onclick=()=>dlg.close()
 $('#help').onclick=()=>{if(!anim&&!won)modal('How to play','Tap a tube, then another to pour as many matching top layers as will fit. Pour into an empty tube or onto the same color. Tap the selected tube to put it down. Complete each tube with five visible layers of one color. Pour off visible layers to reveal the ? underneath. Undo reverses the last pour or tube addition.','Got it')}
