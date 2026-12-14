@@ -175,7 +175,7 @@ function check(){
  ;[523,659,784,1047].forEach((f,i)=>ping(f,.45,i*.13))
  const last=game.level===lastLevel
  setTimeout(()=>modal(last?'All 120 levels complete!':'Level '+game.level+' complete!',
-  'You sorted '+game.board.filter(a=>a.length).length+' colors in '+moveCount(game)+' moves.',
+  'You sorted '+game.board.filter(a=>a.length).length+' colors in '+moveCount(game)+' moves with '+(game.undos??0)+(game.undos===1?' undo.':' undos.'),
   last?'Play again from level 1':'Next level',()=>{
    startLevel(last?1:game.level+1)
   }),950)
