@@ -6,6 +6,12 @@ Sort five layers of each color into a single tube. Tap a source, then an empty t
 
 All 120 levels have a solution with the original tubes. Add Tube gives you more room, Undo reverses the most recent pour or tube addition, and Restart restores the original board. Double-click or double-tap **Level** to jump to a puzzle.
 
+If no sequence of legal pours can finish the board, the game offers to rewind five pours (or all available pours if fewer) or add a tube. Rewinding also reverses any tube additions made between those pours.
+
+## Campaign
+
+Every puzzle starts with one empty tube. The campaign uses randomized layouts selected for increasing color spread, buried color changes, hidden layers and minimum solution length. Question marks start at level 3. From level 38 onward at least one color is entirely concealed at the start. The minimum rises from 15 pours to 49.
+
 ## Install and play offline
 
 Open the game online once and let it finish loading. Use your browser's install option or Add to Home Screen. Progress is stored locally in the current browser.
@@ -16,6 +22,6 @@ The repository root is the website. GitHub Pages serves it directly from main. N
 
 Run `python3 -m http.server 8000` and open [localhost](http://localhost:8000/). Use HTTPS or localhost for service workers. Update the asset list and bump the cache version in sw.js when changing the offline bundle.
 
-Run `node tests/puzzle.cjs` to verify every level, including matching pours, hidden layers, minimum move counts, and undo. Run `node tests/select-levels.cjs` to reproduce the campaign seeds.
+Run `node tests/puzzle.cjs` to test the rules, audio and undo history. Run `node tests/select-levels.cjs` to find the shortest solution to each level with breadth-first search, verify the progression and cross-check dead ends against the in-game solver.
 
 The bundled Nunito font is distributed under the [SIL Open Font License](OFL.txt).

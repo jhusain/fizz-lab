@@ -4,8 +4,8 @@ const names=['magenta','turquoise','gold','violet','emerald','orange','sapphire'
 const {sin,cos,PI,random,min,max}=Math,clamp=x=>max(0,min(1,x)),ease=x=>clamp(x)**2*(3-2*clamp(x))
 let game,enabled=true,ac,selected=-1,anim,particles=[],notice,won=false
 try{game=JSON.parse(localStorage.fizzLabGame);enabled=localStorage.fizzLabSound!=='off'}catch{}
-if(game?.version!==6)game=deal(min(lastLevel,max(1,game?.level||1)))
-restoreTubeHistory(game)
+if(game?.version!==7)game=deal(min(lastLevel,max(1,game?.level||1)))
+
 function save(){try{localStorage.fizzLabGame=JSON.stringify(game);localStorage.fizzLabSound=enabled?'on':'off'}catch{}}
 function audio(){if(enabled){ac??=new AudioContext();ac.resume()}}
 function ping(f,d=.15,delay=0,end=f){
@@ -32,7 +32,7 @@ function update(message){
  save()
 }
 function pick(i){
- if(anim||won)return
+ if(anim||won||stuck.open)return
  audio()
  if(selected===i){selected=-1;update();return}
  if(selected<0){if(!game.board[i].length)return update('Pick a tube with liquid');selected=i;update();return}
@@ -54,15 +54,16 @@ function finish(){
  check()
 }
 function startLevel(level){
+ revision++
  game=deal(level)
  selected=-1;won=false;particles=[]
  setupBoard()
- update(level===15?'Uncover ? layers by pouring.':undefined)
+ update(level===3?'Uncover ? layers by pouring.':undefined)
 }
 // Pair clicks directly so touch browsers without a dblclick event work too.
 let firstTap=null
 document.addEventListener('click',event=>{
- if(event.target!==$('#skip')||anim||won||dlg.open){
+ if(event.target!==$('#skip')||anim||won||dlg.open||stuck.open){
   firstTap=null
   return
  }
@@ -78,8 +79,32 @@ document.addEventListener('click',event=>{
   if(level!==game.level)startLevel(level)
  }else firstTap=event.timeStamp
 })
+const stuck=$('#stuck')
+let revision=0
 function check(){
- if(!solved(game))return
+ const current=++revision
+ if(!solved(game)){
+  if(!moveCount(game))return // Each starting position has a verified solution.
+  const search=searchPuzzle(game.board)
+  function step(){
+   if(current!==revision||anim||won)return
+   const result=search.next()
+   if(!result.done){setTimeout(step,0);return}
+   if(result.value!==-1)return
+   const warn=()=>{
+    if(current!==revision||anim||won||stuck.open)return
+    const count=min(5,moveCount(game))
+    $('#back').textContent='Go back '+count+(count===1?' move':' moves')
+    selected=-1
+    update()
+    stuck.showModal()
+   }
+   if(dlg.open)dlg.addEventListener('close',warn,{once:true})
+   else warn()
+  }
+  step()
+  return
+ }
  won=true
  update('Level complete!')
  ;[523,659,784,1047].forEach((f,i)=>ping(f,.45,i*.13))
@@ -96,11 +121,23 @@ function modal(title,msg,label,fn){
 dlg.oncancel=e=>{if(won)e.preventDefault()};$('.close').onclick=()=>dlg.close()
 $('#help').onclick=()=>{if(!anim&&!won)modal('How to play','Tap a tube, then another to pour as many matching top layers as will fit. Pour into an empty tube or onto the same color. Tap the selected tube to put it down. Complete each tube with five visible layers of one color. Undo reverses the last pour or tube addition. Pour off the visible layers to reveal the ? underneath.','Got it')}
 $('#sound').onclick=()=>{enabled=!enabled;if(!enabled)currentPour?.stop();audio();ping(650);update()}
-$('#add').onclick=()=>{
+$('#back').onclick=()=>{
+ stuck.close()
+ rewind(game)
+ particles=[];selected=-1
+ setupBoard()
+ update()
+ check()
+}
+$('#extra').onclick=()=>{stuck.close();giveTube()}
+$('#dismiss').onclick=()=>stuck.close()
+$('#add').onclick=giveTube
+function giveTube(){
  if(anim||won)return
  addTube(game)
  setupBoard()
  update('Empty tube added')
+ check()
 }
 $('#undo').onclick=()=>{
  if(anim||won)return
@@ -111,6 +148,7 @@ $('#undo').onclick=()=>{
  if(buttons.length!==game.board.length)setupBoard()
  ping(450,.18,0,240)
  update()
+ check()
 }
 $('#restart').onclick=()=>{if(anim||won)return;if(!game.history.length){selected=-1;return update('Already at the start!')}modal('Restart level?','Reset the puzzle and remove any added tubes?','Restart',()=>startLevel(game.level))}
 let W,H,S,pos
