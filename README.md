@@ -4,9 +4,9 @@
 
 Sort five layers of each color into a single tube. Tap a source, then an empty tube or a tube with the same top color. The whole matching run pours until the destination fills. Uncover hidden colors by pouring off the layers above them.
 
-All 120 levels have a solution with the original tubes. Add Tube gives you more room, Undo reverses the most recent pour or tube addition, and Restart restores the original board. Double-click or double-tap **Level** to jump to a puzzle.
+All 120 levels have a solution with the original tubes. Add Tube gives you more room, Undo reverses the most recent pour or tube addition, and Restart restores the original board. Double-click or double-tap the Fizz Lab logo to toggle debug mode, or open with `?debug=true`. Use **Choose Level** to jump to a puzzle.
 
-Tap **Moves** to perform the first pour of a shortest solution from the current position. Double-tap **Moves** to play the rest of that level automatically. Tap again to stop after the current pour. The solver can see hidden colors and uses only tubes already on the board. Every pour goes into the normal undo history.
+Tap **Next Move** to perform the first pour of a shortest solution from the current position. Tap **Finish Level** to play the rest of that level automatically. Tap **Stop** to stop after the current pour. The solver can see hidden colors and uses only tubes already on the board. Every pour goes into the normal undo history.
 
 If no sequence of legal pours can finish the board, the game offers to rewind five pours (or all available pours if fewer) or add a tube. Rewinding also reverses any tube additions made between those pours.
 

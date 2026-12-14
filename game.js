@@ -31,38 +31,36 @@ function update(message){
  $('#sound').setAttribute('aria-pressed',enabled);$('#waves').setAttribute('d',enabled?'M16 8q4 4 0 8M19 4q8 8 0 16':'M16 9l6 6m0-6-6 6')
  save()
 }
-// Delay a single tap until the double-tap window closes. Both mouse and
-// touch produce click events, so one gesture can only start one search.
-let tapTimer=null,assistant=null
-const play=$('#play')
-function stopAssistant(){
- clearTimeout(tapTimer)
- tapTimer=null
- assistant=null
- play.setAttribute('aria-pressed','false')
+const play=$('#play'),bar=$('#debugBar'),toast=$('#toast')
+let assistant=null,logoTap=null,toastTimer
+function debugMode(on){
+ bar.hidden=!on
+ clearTimeout(toastTimer)
+ toast.hidden=!on
+ if(on)toastTimer=setTimeout(()=>toast.hidden=true,1600)
 }
+debugMode(new URLSearchParams(location.search).get('debug')==='true')
+$('.logo').onclick=e=>{
+ if(logoTap!==null&&(e.timeStamp-logoTap<=400||e.detail===2)){
+  logoTap=null
+  debugMode(bar.hidden)
+ }else logoTap=e.timeStamp
+}
+function stopAssistant(){
+ assistant=null
+ play.textContent='Finish Level'
+}
+$('#next').onclick=()=>requestPlay(false)
 play.onclick=()=>{
- if(won||dlg.open||stuck.open)return
- if(assistant){
-  stopAssistant()
-  update(anim?'Stopping after this pour':'Autoplay stopped')
-  if(!anim)check()
-  return
- }
- if(anim)return
- audio()
- if(tapTimer!==null){
-  clearTimeout(tapTimer)
-  tapTimer=null
-  requestPlay(true)
- }else tapTimer=setTimeout(()=>{tapTimer=null;requestPlay(false)},380)
+ if(!assistant)return requestPlay(true)
+ stopAssistant()
+ update()
+ if(!anim)check()
 }
 document.addEventListener('click',event=>{
- if(event.target!==play&&event.target!==$('#sound')&&!$('#sound').contains(event.target)){
-  if(tapTimer!==null||assistant){
-   stopAssistant()
-   update()
-  }
+ if(assistant&&event.target!==play&&!$('#sound').contains(event.target)){
+  stopAssistant()
+  update()
  }
 },true)
 function requestPlay(continuous){
@@ -70,7 +68,8 @@ function requestPlay(continuous){
  selected=-1
  revision++
  const task=assistant={continuous,route:[]}
- play.setAttribute('aria-pressed','true')
+ audio()
+ play.textContent='Stop'
  update('Finding the shortest solution…')
  const search=searchPuzzle(game.board,true)
  function step(){
@@ -110,7 +109,7 @@ function beginPour(from,i,count){
  const duration=.4+.14*(count-1)
  anim={from,to:i,count,duration,start:performance.now(),color:game.board[from].at(-1)}
  pourSound(game.board[i].length,duration)
- update(assistant?.continuous?'Autoplay · Tap Moves to stop':'Pouring…')
+ update(assistant?.continuous?'Autoplay · Tap Stop to pause':'Pouring…')
 }
 function finish(){
  document.body.classList.remove("pour")
@@ -119,7 +118,7 @@ function finish(){
  const task=assistant
  const more=task?.continuous&&task.route.length>0&&!solved(game)
  if(task&&!more)stopAssistant()
- update(more?'Autoplay · Tap Moves to stop':undefined)
+ update(more?'Autoplay · Tap Stop to pause':undefined)
  if(completeTube(game.board[to],game.masks[to]))burst(to,!solved(game))
  if(more)setTimeout(()=>playNext(task),130)
  else check()
@@ -132,15 +131,8 @@ function startLevel(level){
  setupBoard()
  update(level===3?'Uncover ? layers by pouring.':undefined)
 }
-// Pair clicks directly so touch browsers without a dblclick event work too.
-let firstTap=null
-document.addEventListener('click',event=>{
- if(event.target!==$('#skip')||anim||won||dlg.open||stuck.open){
-  firstTap=null
-  return
- }
- if(firstTap!==null&&(event.timeStamp-firstTap<=400||event.detail===2)){
-  firstTap=null
+$('#choose').onclick=()=>{
+ if(anim||won||dlg.open||stuck.open)return
   const answer=window.prompt('Go to which level? (1–'+lastLevel+')',String(game.level))
   if(answer===null)return
   const level=Number(answer)
@@ -149,8 +141,7 @@ document.addEventListener('click',event=>{
    return
   }
   if(level!==game.level)startLevel(level)
- }else firstTap=event.timeStamp
-})
+}
 const stuck=$('#stuck')
 let revision=0
 function check(){
@@ -170,6 +161,7 @@ function check(){
     selected=-1
     update()
     stuck.showModal()
+    resize();queueDraw()
    }
    if(dlg.open)dlg.addEventListener('close',warn,{once:true})
    else warn()
@@ -191,7 +183,7 @@ function modal(title,msg,label,fn){
  dlg.querySelector('h2').textContent=title;dlg.querySelector('p').textContent=msg;let b=dlg.querySelector('.action');b.textContent=label;b.onclick=()=>{dlg.close();fn?.()};dlg.querySelector('.close').hidden=won;dlg.showModal();b.focus()
 }
 dlg.oncancel=e=>{if(won)e.preventDefault()};$('.close').onclick=()=>dlg.close()
-$('#help').onclick=()=>{if(!anim&&!won)modal('How to play','Tap a tube, then another to pour as many matching top layers as will fit. Pour into an empty tube or onto the same color. Tap the selected tube to put it down. Complete each tube with five visible layers of one color. Pour off visible layers to reveal the ? underneath. Undo reverses the last pour or tube addition. Tap Moves for one optimal pour. Double-tap it to finish in the fewest pours. The solver knows hidden colors. Tap Moves again to stop.','Got it')}
+$('#help').onclick=()=>{if(!anim&&!won)modal('How to play','Tap a tube, then another to pour as many matching top layers as will fit. Pour into an empty tube or onto the same color. Tap the selected tube to put it down. Complete each tube with five visible layers of one color. Pour off visible layers to reveal the ? underneath. Undo reverses the last pour or tube addition.','Got it')}
 $('#sound').onclick=()=>{enabled=!enabled;if(!enabled)currentPour?.stop();audio();ping(650);update()}
 $('#back').onclick=()=>{
  stuck.close()
@@ -203,6 +195,26 @@ $('#back').onclick=()=>{
 }
 $('#extra').onclick=()=>{stuck.close();giveTube()}
 $('#dismiss').onclick=()=>stuck.close()
+stuck.onclose=()=>{resize();queueDraw()}
+let swipe
+stuck.onpointerdown=e=>{
+ if(e.isPrimary&&e.button===0){
+  swipe=e.clientY
+  e.target.setPointerCapture(e.pointerId)
+ }
+}
+stuck.onpointercancel=()=>swipe=undefined
+stuck.onpointerup=e=>{
+ if(!e.isPrimary)return
+ if(e.clientY-swipe>36){
+  // Suppress a synthetic click on a recovery button after a swipe.
+  const cancel=event=>event.stopImmediatePropagation()
+  stuck.addEventListener('click',cancel,true)
+  setTimeout(()=>stuck.removeEventListener('click',cancel,true),300)
+  stuck.close()
+ }
+ swipe=undefined
+}
 $('#add').onclick=giveTube
 function giveTube(){
  if(anim||won)return
@@ -228,8 +240,14 @@ function resize(){
  W=cv.clientWidth;H=cv.clientHeight;let d=min(2,devicePixelRatio);cv.width=W*d;cv.height=H*d;c.setTransform(d,0,0,d,0,0)
  let short=H<=550&&W>H,small=!short&&(W<=760||W<=H),rows=small?Math.max(2,Math.ceil(buttons.length/6)):Math.ceil(buttons.length/Math.max(13,Math.floor(W/70)))
  const cols=Math.ceil(buttons.length/rows)
- const pitch=H*(small?.56:short?.46:.47)/rows
- const center=H*(small?.5:short?.433:.485)
+ let pitch=H*(small?.56:short?.46:.47)/rows
+ let center=H*(small?.5:short?.433:.485)
+ if(stuck.open){
+  const top=center-pitch*rows/2
+  const bottom=min(center+pitch*rows/2,innerHeight-stuck.offsetHeight-6)
+  pitch=(bottom-top)/rows
+  center=(top+bottom)/2
+ }
  S=min(W/(cols*150),Math.min(pitch*.79,H*(small?.22:short?.39:.362))/300,1.42)
  let step=min(W*.91/cols,S*153)
  pos=buttons.map((b,i)=>{let x=W/2+(i%cols-(min(cols,buttons.length-Math.floor(i/cols)*cols)-1)/2)*step,y=center+(Math.floor(i/cols)-(rows-1)/2)*pitch-150*S
