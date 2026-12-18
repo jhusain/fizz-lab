@@ -59,13 +59,13 @@ main:has(#stuck[open]) :is(footer,.hint){visibility:hidden}
 @keyframes rise{from{transform:translateY(100%)}}
 @media(max-height:650px){#reason{display:none}#stuck h2{font-size:17px;margin:6px 36px 10px}#dismiss{top:3px}#debugBar button{padding-block:5px}}
 @media(prefers-reduced-motion:reduce){#stuck[open]{animation:none}}
-@media(max-width:440px){.score{font-size:clamp(13px,4vw,17px);gap:9px}.score strong{padding-right:9px}.score b{margin-left:0}}
-@media(max-height:550px) and (orientation:landscape) and (max-width:760px){.logo{font-size:0;gap:0}.score{font-size:clamp(11px,2.4vw,16px);left:46%;gap:6px}nav{gap:0}nav button{width:34px}}
+@media(max-width:520px){.score{font-size:clamp(11px,3.55vw,16px);gap:9px}.score strong{padding-right:9px}.score b{margin-left:0}}
+@media(max-height:550px) and (orientation:landscape) and (max-width:760px){.logo{font-size:0;gap:0}.score{font-size:clamp(10px,2vw,16px);left:46%;gap:6px}nav{gap:0}nav button{width:34px}}
 </style></head>
 <body><main><canvas></canvas><div id="targets"></div>
 <header><button class="logo"><img src="flask.svg" alt="">Fizz Lab</button>
 <nav><button id="sound" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 9h4l5-5v16l-5-5H3Z"/><path id="waves" d="M16 8q4 4 0 8M19 4q8 8 0 16"/></svg></button><button id="help" aria-label="How to play"><svg viewBox="0 0 24 24"><path stroke-width="3.6" d="M6 8C6 1 18 1 18 8C18 12 12 11 12 15M12 20v.2"/></svg></button></nav></header>
-<div class="center score"><strong>Level <span id="level"></span></strong><span>Moves <b id="moves"></b></span><span>Undos <b id="undos"></b></span></div>
+<div class="center score"><strong>Level <span id="level"></span></strong><span>Moves <b id="moves"></b></span><span>Undos <b id="undos"></b></span><span>Resets <b id="resets"></b></span></div>
 <div class="center hint"><div id="debugBar" hidden><button id="choose">Choose Level</button><button id="next">Next Move</button><button id="play">Finish Level</button></div><span id="msg" aria-live="polite"></span></div>
 <div id="toast" role="status" hidden>Debug mode</div><footer><button class="action" id="add"><svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg>Add Tube</button><button class="action" id="undo"><svg viewBox="0 0 24 24"><path d="M9 4L3 10L9 16M4 10H14Q21 10 21 19"/></svg>Undo</button><button class="action" id="restart"><svg viewBox="0 0 24 24"><path d="M4 9a9 9 0 1 1 1 9M4 3V9H10"/></svg>Restart</button></footer>
 <dialog><button class="close" aria-label="Close">×</button><h2></h2><p></p><button class="action"></button></dialog><dialog id="stuck" aria-labelledby="stuckTitle" aria-describedby="reason">
@@ -74,4 +74,4 @@ main:has(#stuck[open]) :is(footer,.hint){visibility:hidden}
  <p id="reason">Go back a few moves or add an empty tube.</p>
  <div class="options"><button class="action" id="back">Go back 5 moves</button>
  <button class="action" id="extra">Add Tube</button></div>
-</dialog></main><script src="solver.js?v=optimal1"></script><script src="puzzle.js?v=optimal1"></script><script src="water.js"></script><script src="game.js?v=legal1"></script></body></html>
+</dialog></main><script src="solver.js?v=optimal1"></script><script src="puzzle.js?v=optimal1"></script><script src="water.js"></script><script src="game.js?v=resets1"></script></body></html>
