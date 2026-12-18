@@ -24,6 +24,7 @@ function setupBoard(){
 function update(message){
  queueDraw()
  clearTimeout(notice)
+ $('#redo').hidden=!game.redo?.length||!!anim||won
  $('#level').textContent=game.level+' / '+lastLevel;$('#moves').textContent=moveCount(game)
  $("#undos").textContent=game.undos??0
  $('#resets').textContent=game.resets??0
@@ -116,6 +117,7 @@ function finish(){
  document.body.classList.remove("pour")
  let {from,to,color}=anim;anim=null
  transfer(game,from,to)
+ game.redo=[]
  const task=assistant
  const more=task?.continuous&&task.route.length>0&&!solved(game)
  if(task&&!more)stopAssistant()
@@ -173,10 +175,14 @@ function modal(title,msg,label,fn){
  dlg.querySelector('h2').textContent=title;dlg.querySelector('p').textContent=msg;let b=dlg.querySelector('.action');b.textContent=label;b.onclick=()=>{dlg.close();fn?.()};dlg.querySelector('.close').hidden=won;dlg.showModal();b.focus()
 }
 dlg.oncancel=e=>{if(won)e.preventDefault()};$('.close').onclick=()=>dlg.close()
-$('#help').onclick=()=>{if(!anim&&!won)modal('How to play','Tap a tube, then another to pour as many matching top layers as will fit. Pour into an empty tube or onto the same color. Tap the selected tube to put it down. Complete each tube with five visible layers of one color. Pour off visible layers to reveal the ? underneath. Undo reverses the last pour or tube addition.','Got it')}
+$('#help').onclick=()=>{if(!anim&&!won)modal('How to play','Tap a tube, then another to pour as many matching top layers as will fit. Pour into an empty tube or onto the same color. Tap the selected tube to put it down. Complete each tube with five visible layers of one color. Pour off visible layers to reveal the ? underneath. Undo reverses the last pour or tube addition. Redo restores it until you make a new move.','Got it')}
 $('#sound').onclick=()=>{enabled=!enabled;if(!enabled)currentPour?.stop();audio();ping(650);update()}
 function undoPress(state,reverse){
+ const actions=reverse===undoMove?state.history.slice(-1):state.history.slice()
+ const before=state.history.length
  reverse(state)
+ const removed=before-state.history.length
+ if(removed)(state.redo??=[]).push(...actions.slice(-removed).reverse())
  state.undos=(state.undos??0)+1
 }
 $('#back').onclick=()=>{
@@ -213,6 +219,7 @@ stuck.onpointerup=e=>{
 $('#add').onclick=giveTube
 function giveTube(){
  if(anim||won)return
+ game.redo=[]
  addTube(game)
  setupBoard()
  update('Empty tube added')
@@ -226,6 +233,21 @@ $('#undo').onclick=()=>{
  particles=[]
  if(buttons.length!==game.board.length)setupBoard()
  ping(450,.18,0,240)
+ update()
+ check()
+}
+$('#redo').onclick=()=>{
+ if(anim||won||!game.redo?.length)return
+ stopAssistant()
+ selected=-1;particles=[]
+ const action=game.redo.pop()
+ if(action==='addTube'){
+  addTube(game)
+  setupBoard()
+ }else{
+  transfer(game,action[0],action[1])
+ }
+ ping(240,.18,0,450)
  update()
  check()
 }
